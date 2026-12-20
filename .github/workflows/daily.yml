@@ -1,0 +1,85 @@
+name: Daily data refresh and deploy
+
+on:
+  schedule:
+    # 23:30 UTC on weekdays = 6:30 PM New York (standard time), after the US close
+    - cron: "30 23 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python packages
+        run: pip install -q yfinance lightgbm pyarrow openpyxl scipy pandas numpy requests
+
+      # The pipeline keeps its price history and trade log in data/. It is carried
+      # from one run to the next in the Actions cache; the first run starts from the
+      # seed snapshot attached to the "data-seed" release.
+      - name: Restore pipeline state
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: work/data
+          key: qd-data-${{ github.run_id }}
+          restore-keys: qd-data-
+
+      - name: Download seed data (first run only)
+        if: steps.cache.outputs.cache-matched-key == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work
+          gh release download data-seed --pattern 'data-seed.tar.gz' --dir work
+          tar -xzf work/data-seed.tar.gz -C work
+          rm work/data-seed.tar.gz
+
+      - name: Lay out folders the scripts expect
+        run: |
+          mkdir -p work/app
+          cp -r code work/code
+          cp site/* work/app/
+          sudo mkdir -p /mnt/project-files
+          sudo ln -sfn "$GITHUB_WORKSPACE/work" /mnt/project-files/quant-model
+
+      - name: Run the models
+        working-directory: work/code
+        run: |
+          python3 -I pipeline.py
+          python3 -I export_app.py
+          python3 -I markets.py
+          python3 -I paper_trades.py || echo "paper trades step failed"
+          python3 -I insights.py || echo "insights step failed"
+          python3 -I events.py || echo "events step failed"
+          python3 -I fundamentals.py || echo "fundamentals step failed"
+          python3 -I changes.py || echo "changes step failed"
+
+      - name: Check the data before it goes live
+        run: python3 -I work/code/validate_data.py work/app
+
+      - name: Deploy to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: npx --yes netlify-cli@17 deploy --prod --dir work/app --message "Data refresh $(date -u +%F)"
+
+      - name: Save pipeline state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: work/data
+          key: qd-data-${{ github.run_id }}
