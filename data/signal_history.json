@@ -1,0 +1,38 @@
+{
+ "2026-12-14": {
+  "alloc": {
+   "INDA": 0.04,
+   "SGOV": 0.96
+  },
+  "qqq_exposure": 0.0,
+  "spy_on": false,
+  "qqq_on": false
+ },
+ "2026-12-16": {
+  "alloc": {
+   "INDA": 0.04,
+   "SGOV": 0.96
+  },
+  "qqq_exposure": 0.0,
+  "spy_on": false,
+  "qqq_on": false
+ },
+ "2026-12-17": {
+  "alloc": {
+   "INDA": 0.04,
+   "SGOV": 0.96
+  },
+  "qqq_exposure": 0.0,
+  "spy_on": false,
+  "qqq_on": false
+ },
+ "2026-12-18": {
+  "alloc": {
+   "INDA": 0.04,
+   "SGOV": 0.96
+  },
+  "qqq_exposure": 0.0,
+  "spy_on": false,
+  "qqq_on": false
+ }
+}
