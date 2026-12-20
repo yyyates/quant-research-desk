@@ -1,5 +1,7 @@
 # Quant research desk
 
+**Live site:** https://quanttraderdesk.netlify.app
+
 A research-only investing site: 60 fictional traders, 28 model portfolios, stock and market research. It never places trades and is not financial advice.
 
 ## What's here
