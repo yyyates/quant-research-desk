@@ -29,7 +29,7 @@ jobs:
 
       # The pipeline keeps its price history and trade log in data/. It is carried
       # from one run to the next in the Actions cache; the first run starts from the
-      # seed snapshot attached to the "data-seed" release.
+      # snapshot on the "data-seed" branch.
       - name: Restore pipeline state
         id: cache
         uses: actions/cache/restore@v4
@@ -38,15 +38,12 @@ jobs:
           key: qd-data-${{ github.run_id }}
           restore-keys: qd-data-
 
-      - name: Download seed data (first run only)
+      - name: Load starting data (first run only)
         if: steps.cache.outputs.cache-matched-key == ''
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
+          git fetch --depth 1 origin data-seed
           mkdir -p work
-          gh release download data-seed --pattern 'data-seed.tar.gz' --dir work
-          tar -xzf work/data-seed.tar.gz -C work
-          rm work/data-seed.tar.gz
+          git archive FETCH_HEAD data | tar -x -C work
 
       - name: Lay out folders the scripts expect
         run: |
