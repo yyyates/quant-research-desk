@@ -20,6 +20,12 @@ A research-only investing site: 60 fictional traders, 28 model portfolios, stock
 4. **Test it**: *Actions > Daily data refresh and deploy > Run workflow*.
 5. **Custom domain (optional)**: Netlify *Domain management > Add a domain*.
 
+## Checking that it's working
+
+- **Actions tab:** each weekday run shows a summary with the data date and how many stocks were graded. A red X means the site kept yesterday's data; open the run to see which step failed. GitHub also emails you when a run fails.
+- **On the site:** the home page shows the data date. If the data falls two or more trading days behind, a banner says so at the top of every page.
+- **Bad data never goes live:** `validate_data.py` stops the deploy if prices look wrong, key tickers are missing or the data is stale.
+
 ## Data sources
 
 Prices, fundamentals and earnings dates come from Yahoo Finance through the open-source `yfinance` library, which is meant for personal use. Before promoting the site publicly, switch to a licensed data provider (see the launch readiness notes). News headlines come from a separate research step and are not refreshed by this workflow.
