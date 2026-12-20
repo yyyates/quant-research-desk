@@ -68,7 +68,24 @@ jobs:
       - name: Check the data before it goes live
         run: python3 -I work/code/validate_data.py work/app
 
+      - name: Write a run summary
+        if: always()
+        run: |
+          python3 -I - <<'PY' >> "$GITHUB_STEP_SUMMARY" || true
+          import json, os
+          p = 'work/app/data.json'
+          if not os.path.exists(p):
+              print('### No data.json was produced'); raise SystemExit
+          d = json.load(open(p))
+          rows = d.get('rows') or d.get('stocks') or []
+          print('### Quant research desk data refresh')
+          print(f"- Data as of: **{d.get('asof', 'unknown')}**")
+          print(f"- Stocks graded: {len(rows)}")
+          print('- Live site: https://quanttraderdesk.netlify.app')
+          PY
+
       - name: Deploy to Netlify
+        timeout-minutes: 10
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
