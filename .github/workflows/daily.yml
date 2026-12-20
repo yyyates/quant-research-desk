@@ -72,7 +72,12 @@ jobs:
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-        run: npx --yes netlify-cli@17 deploy --prod --dir work/app --message "Data refresh $(date -u +%F)"
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "::error::Add the NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID secrets (Settings > Secrets and variables > Actions) to turn on deploys."
+            exit 1
+          fi
+          npx --yes netlify-cli@17 deploy --prod --dir work/app --message "Data refresh $(date -u +%F)"
 
       - name: Save pipeline state
         if: always()
